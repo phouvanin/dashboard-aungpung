@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard ຍອດຂາຍ - FS SUPERMART</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Noto Sans Lao','Noto Sans Thai',sans-serif; background:#0f1117; color:#e8eaf0; min-height:100vh; }
+
+.header { background:#161b27; border-bottom:1px solid #232a3a; padding:18px 32px; display:flex; align-items:center; justify-content:space-between; }
+.header h1 { font-size:19px; font-weight:700; color:#fff; }
+.header .subtitle { font-size:12px; color:#6b7a99; margin-top:3px; }
+.badge { background:#1e3a5f; color:#60a5fa; font-size:12px; padding:6px 14px; border-radius:20px; border:1px solid #2563ab44; white-space:nowrap; }
+
+.tabs-wrap { background:#161b27; border-bottom:1px solid #232a3a; padding:0 32px; display:flex; gap:2px; overflow-x:auto; }
+.tab-btn {
+  padding:13px 20px; font-size:13px; font-weight:600; color:#6b7a99; background:transparent;
+  border:none; border-bottom:3px solid transparent; cursor:pointer; transition:all .2s;
+  font-family:'Noto Sans Lao','Noto Sans Thai',sans-serif; white-space:nowrap; flex-shrink:0;
+}
+.tab-btn:hover { color:#c8cfe0; }
+.tab-btn.active { color:#60a5fa; border-bottom-color:#3b82f6; }
+.tab-btn[data-mo="1"].active { color:#60a5fa; border-bottom-color:#3b82f6; }
+.tab-btn[data-mo="2"].active { color:#a78bfa; border-bottom-color:#7c3aed; }
+.tab-btn[data-mo="3"].active { color:#34d399; border-bottom-color:#059669; }
+.tab-btn[data-mo="4"].active { color:#fbbf24; border-bottom-color:#d97706; }
+
+.container { max-width:1280px; margin:0 auto; padding:24px 32px; }
+
+/* KPI */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.kpi-card { background:#161b27; border:1px solid #232a3a; border-radius:12px; padding:18px 20px; position:relative; overflow:hidden; }
+.kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:12px 12px 0 0; }
+.kpi-card.blue::before { background:#3b82f6; }
+.kpi-card.green::before { background:#22c55e; }
+.kpi-card.amber::before { background:#f59e0b; }
+.kpi-card.purple::before { background:#a855f7; }
+.kpi-label { font-size:11px; color:#6b7a99; text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px; }
+.kpi-value { font-size:24px; font-weight:700; color:#fff; line-height:1; transition:all .3s; }
+.kpi-sub { font-size:11px; color:#6b7a99; margin-top:7px; }
+.kpi-icon { position:absolute; top:18px; right:18px; width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.kpi-card.blue .kpi-icon { background:#1e3a5f; color:#60a5fa; }
+.kpi-card.green .kpi-icon { background:#14532d22; color:#4ade80; }
+.kpi-card.amber .kpi-icon { background:#451a0322; color:#fbbf24; }
+.kpi-card.purple .kpi-icon { background:#2e1065aa; color:#c084fc; }
+
+/* Charts */
+.charts-row { display:grid; grid-template-columns:2fr 1fr; gap:18px; margin-bottom:22px; }
+.chart-card { background:#161b27; border:1px solid #232a3a; border-radius:12px; padding:20px 22px; }
+.chart-title { font-size:14px; font-weight:600; color:#c8cfe0; margin-bottom:3px; }
+.chart-sub { font-size:12px; color:#6b7a99; margin-bottom:18px; }
+.bottom-row { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+
+/* Monthly bars */
+.month-bar-grid { display:grid; gap:10px; }
+.month-bar-item { display:flex; flex-direction:column; gap:4px; }
+.month-bar-label { display:flex; justify-content:space-between; font-size:12px; }
+.month-bar-name { color:#c8cfe0; font-weight:500; }
+.month-bar-val { color:#8a96b0; }
+.month-bar-track { height:8px; background:#1e2535; border-radius:4px; overflow:hidden; }
+.month-bar-fill { height:100%; border-radius:4px; transition:width .6s ease; }
+
+/* Table */
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; color:#6b7a99; font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:0 0 10px; border-bottom:1px solid #232a3a; }
+td { padding:9px 0; color:#c8cfe0; border-bottom:1px solid #1a2030; }
+tr:last-child td { border-bottom:none; }
+.rank-num { color:#6b7a99; font-size:12px; width:18px; }
+.prod-name { max-width:185px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#d4daf0; }
+.num-right { text-align:right; font-variant-numeric:tabular-nums; }
+.profit-pos { color:#4ade80; }
+.bar-wrap { height:4px; background:#1e2535; border-radius:2px; margin-top:3px; overflow:hidden; }
+.bar-fill-tbl { height:100%; border-radius:2px; background:#3b82f6; }
+.legend-row { display:flex; gap:16px; margin-bottom:14px; flex-wrap:wrap; }
+.legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:#8a96b0; }
+.legend-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>📊 Dashboard ຍອດຂາຍ — FS SUPERMART</h1>
+    <div class="subtitle">ໝວດ: ຂະໜົມປັງ BAKERY INSTORE &nbsp;|&nbsp; ໜ້າຮ້ານ FS-SUPERMART</div>
+  </div>
+  <div class="badge" id="headerBadge">ທັງໝົດ ມ.ກ.–ສ.ດ. 2026</div>
+</div>
+
+<div class="tabs-wrap">
+  <button class="tab-btn active" data-mo="all" onclick="switchMonth('all',this)">🗓 ທັງໝົດ</button>
+  <button class="tab-btn" data-mo="1" onclick="switchMonth('1',this)">ມັງກອນ</button>
+  <button class="tab-btn" data-mo="2" onclick="switchMonth('2',this)">ກຸມພາ</button>
+  <button class="tab-btn" data-mo="3" onclick="switchMonth('3',this)">ມີນາ</button>
+  <button class="tab-btn" data-mo="4" onclick="switchMonth('4',this)">ສີດາ</button>
+</div>
+
+<div class="container">
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-icon">💰</div><div class="kpi-label">ຍອດຂາຍລວມ</div><div class="kpi-value" id="kpi-rev">-</div><div class="kpi-sub" id="kpi-days">-</div></div>
+    <div class="kpi-card green"><div class="kpi-icon">📈</div><div class="kpi-label">ກຳໄລລວມ</div><div class="kpi-value" id="kpi-profit">-</div><div class="kpi-sub" id="kpi-margin">-</div></div>
+    <div class="kpi-card amber"><div class="kpi-icon">🛒</div><div class="kpi-label">ຈຳນວນຂາຍ (Units)</div><div class="kpi-value" id="kpi-qty">-</div><div class="kpi-sub" id="kpi-txn">-</div></div>
+    <div class="kpi-card purple"><div class="kpi-icon">🧾</div><div class="kpi-label">ຕົ້ນທຶນລວມ</div><div class="kpi-value" id="kpi-cost">-</div><div class="kpi-sub">ຕົ້ນທຶນສິນຄ້າ</div></div>
+  </div>
+
+  <!-- Daily + Monthly summary -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">ຍອດຂາຍ ແລະ ກຳໄລ ລາຍວັນ</div>
+      <div class="chart-sub" id="chartSubLabel">ໜ່ວຍ: ລ້ານກີບ (₭M)</div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>ຍອດຂາຍ</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>ກຳໄລ</span>
+      </div>
+      <div style="position:relative;width:100%;height:250px;"><canvas id="dailyChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">ຍອດຂາຍ ແຕ່ລະເດືອນ</div>
+      <div class="chart-sub">ລ້ານກີບ — ມ.ກ. ຫາ ສ.ດ. 2026</div>
+      <div id="monthBars" class="month-bar-grid" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Top 10 + Donut -->
+  <div class="bottom-row">
+    <div class="chart-card">
+      <div class="chart-title">Top 10 ສິນຄ້າກຳໄລສູງສຸດ</div>
+      <div class="chart-sub" id="topSubLabel">ທັງໝົດ</div>
+      <table>
+        <thead><tr><th>#</th><th>ຊື່ສິນຄ້າ</th><th class="num-right">ຍອດຂາຍ</th><th class="num-right">ກຳໄລ</th></tr></thead>
+        <tbody id="topTable"></tbody>
+      </table>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">ສັດສ່ວນ ຕົ້ນທຶນ vs ກຳໄລ</div>
+      <div class="chart-sub" id="donutSubLabel">ລ້ານກີບ</div>
+      <div class="legend-row" style="margin-top:4px;">
+        <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>ຕົ້ນທຶນ</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>ກຳໄລ</span>
+      </div>
+      <div style="position:relative;width:100%;height:210px;"><canvas id="donutChart"></canvas></div>
+      <div style="position:relative;width:100%;height:110px;margin-top:16px;"><canvas id="trendChart"></canvas></div>
+      <div class="chart-sub" style="margin-top:6px;margin-bottom:0;">ກຳໄລລາຍເດືອນ (₭M)</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ DATA ============
+const MONTHS_META = {
+  all: { label:'ທັງໝົດ ມ.ກ.–ສ.ດ. 2026', days:'100 ວັນ', rev:518.39, profit:45.64, cost:472.27, qty:22554, txn:9889,
+    barColors: d => {
+      const mo = d.mo;
+      const cols = {1:'rgba(59,130,246,0.75)',2:'rgba(124,58,237,0.75)',3:'rgba(5,150,105,0.75)',4:'rgba(217,119,6,0.75)'};
+      return cols[mo]||'rgba(59,130,246,0.75)';
+    },
+    barBorders: d => {const cols={1:'#3b82f6',2:'#7c3aed',3:'#059669',4:'#d97706'}; return cols[d.mo]||'#3b82f6';}
+  },
+  '1':{ label:'ມັງກອນ 2026 (31 ວັນ)', days:'31 ວັນ', rev:169.51, profit:16.48, cost:153.03, qty:7147, txn:3074,
+    barColors:()=>'rgba(59,130,246,0.75)', barBorders:()=>'#3b82f6' },
+  '2':{ label:'ກຸມພາ 2026 (28 ວັນ)', days:'28 ວັນ', rev:157.50, profit:13.92, cost:143.58, qty:7004, txn:3210,
+    barColors:()=>'rgba(124,58,237,0.75)', barBorders:()=>'#7c3aed' },
+  '3':{ label:'ມີນາ 2026 (31 ວັນ)', days:'31 ວັນ', rev:151.04, profit:9.86, cost:141.17, qty:6651, txn:2813,
+    barColors:()=>'rgba(5,150,105,0.75)', barBorders:()=>'#059669' },
+  '4':{ label:'ສີດາ 2026 (1–10)', days:'10 ວັນ', rev:39.87, profit:5.38, cost:34.48, qty:1752, txn:792,
+    barColors:()=>'rgba(217,119,6,0.75)', barBorders:()=>'#d97706' },
+};
+
+const DAILY = {
+  '1': [{d:'1',r:5.736,p:0.834,mo:1},{d:'2',r:6.612,p:0.951,mo:1},{d:'3',r:6.209,p:0.857,mo:1},{d:'4',r:7.316,p:0.794,mo:1},{d:'5',r:4.097,p:0.489,mo:1},{d:'6',r:4.869,p:0.403,mo:1},{d:'7',r:4.311,p:0.481,mo:1},{d:'8',r:4.85,p:0.414,mo:1},{d:'9',r:4.949,p:0.795,mo:1},{d:'10',r:7.249,p:0.744,mo:1},{d:'11',r:6.995,p:0.308,mo:1},{d:'12',r:6.319,p:0.414,mo:1},{d:'13',r:3.663,p:0.342,mo:1},{d:'14',r:3.402,p:0.192,mo:1},{d:'15',r:4.755,p:0.435,mo:1},{d:'16',r:4.354,p:0.46,mo:1},{d:'17',r:5.425,p:0.333,mo:1},{d:'18',r:4.992,p:0.408,mo:1},{d:'19',r:5.844,p:0.344,mo:1},{d:'20',r:5.073,p:0.6,mo:1},{d:'21',r:4.721,p:0.772,mo:1},{d:'22',r:6.072,p:0.53,mo:1},{d:'23',r:6.076,p:0.417,mo:1},{d:'24',r:5.348,p:0.588,mo:1},{d:'25',r:6.391,p:0.77,mo:1},{d:'26',r:6.376,p:0.708,mo:1},{d:'27',r:6.914,p:0.564,mo:1},{d:'28',r:5.063,p:0.357,mo:1},{d:'29',r:4.408,p:0.342,mo:1},{d:'30',r:4.914,p:0.361,mo:1},{d:'31',r:6.214,p:0.473,mo:1}],
+  '2': [{d:'1',r:5.902,p:0.548,mo:2},{d:'2',r:7.342,p:0.324,mo:2},{d:'3',r:5.955,p:0.302,mo:2},{d:'4',r:5.574,p:0.6,mo:2},{d:'5',r:5.188,p:0.576,mo:2},{d:'6',r:4.297,p:0.27,mo:2},{d:'7',r:4.617,p:0.495,mo:2},{d:'8',r:7.421,p:0.993,mo:2},{d:'9',r:4.373,p:0.035,mo:2},{d:'10',r:5.154,p:0.258,mo:2},{d:'11',r:4.099,p:0.18,mo:2},{d:'12',r:4.463,p:0.077,mo:2},{d:'13',r:5.019,p:0.528,mo:2},{d:'14',r:7.997,p:1.112,mo:2},{d:'15',r:7.875,p:0.865,mo:2},{d:'16',r:5.125,p:0.445,mo:2},{d:'17',r:5.66,p:0.58,mo:2},{d:'18',r:4.838,p:0.44,mo:2},{d:'19',r:4.433,p:0.302,mo:2},{d:'20',r:5.287,p:0.336,mo:2},{d:'21',r:8.338,p:0.93,mo:2},{d:'22',r:6.42,p:0.622,mo:2},{d:'23',r:5.154,p:0.504,mo:2},{d:'24',r:4.843,p:0.492,mo:2},{d:'25',r:6.388,p:0.92,mo:2},{d:'26',r:4.416,p:0.357,mo:2},{d:'27',r:5.053,p:0.398,mo:2},{d:'28',r:6.262,p:0.426,mo:2}],
+  '3': [{d:'1',r:7.56,p:0.771,mo:3},{d:'2',r:4.465,p:0.242,mo:3},{d:'3',r:5.64,p:0.285,mo:3},{d:'4',r:4.772,p:0.405,mo:3},{d:'5',r:3.948,p:0.146,mo:3},{d:'6',r:5.18,p:0.514,mo:3},{d:'7',r:6.499,p:0.267,mo:3},{d:'8',r:6.294,p:0.65,mo:3},{d:'9',r:6.024,p:0.455,mo:3},{d:'10',r:4.638,p:0.507,mo:3},{d:'11',r:4.102,p:0.427,mo:3},{d:'12',r:3.867,p:0.235,mo:3},{d:'13',r:3.648,p:0.505,mo:3},{d:'14',r:5.641,p:0.378,mo:3},{d:'15',r:4.09,p:-0.042,mo:3},{d:'16',r:4.221,p:0.044,mo:3},{d:'17',r:3.788,p:0.134,mo:3},{d:'18',r:4.027,p:0.061,mo:3},{d:'19',r:5.192,p:0.165,mo:3},{d:'20',r:4.324,p:0.412,mo:3},{d:'21',r:4.142,p:-0.417,mo:3},{d:'22',r:6.491,p:0.524,mo:3},{d:'23',r:3.979,p:0.125,mo:3},{d:'24',r:4.23,p:-0.036,mo:3},{d:'25',r:3.9,p:0.006,mo:3},{d:'26',r:4.969,p:0.167,mo:3},{d:'27',r:6.468,p:0.542,mo:3},{d:'28',r:4.688,p:0.158,mo:3},{d:'29',r:4.23,p:0.455,mo:3},{d:'30',r:5.558,p:0.977,mo:3},{d:'31',r:4.459,p:0.799,mo:3}],
+  '4': [{d:'1',r:4.364,p:0.776,mo:4},{d:'2',r:5.258,p:0.733,mo:4},{d:'3',r:3.017,p:0.53,mo:4},{d:'4',r:5.052,p:0.468,mo:4},{d:'5',r:5.201,p:0.541,mo:4},{d:'6',r:3.668,p:0.458,mo:4},{d:'7',r:4.608,p:0.41,mo:4},{d:'8',r:4.686,p:0.908,mo:4},{d:'9',r:3.254,p:0.362,mo:4},{d:'10',r:0.756,p:0.195,mo:4}],
+};
+
+const TOP10 = {
+  all:[
+    {name:'AP ແຜ່ນໃຫ່ຍ ອັງປັງ 750g',qty:4315,rev:150.72,profit:21.09},
+    {name:'ເຂົ້າໜົມປັງ ມັນມ້ວງ M-new',qty:2175,rev:27.99,profit:5.36},
+    {name:'AP ໄສ້ສັງຂະຫຍາ 1169',qty:177,rev:8.50,profit:2.30},
+    {name:'AP ໃສ້ເຜືອກ',qty:172,rev:8.25,profit:2.21},
+    {name:'AP ປັງໃສ້ກອກຈຳໂບ້',qty:403,rev:12.08,profit:2.01},
+    {name:'AP ເຄັກກ້ວຍຫອມ 1169',qty:253,rev:9.61,profit:1.99},
+    {name:'AP ໄສ້ຖົ່ວແດງ',qty:141,rev:6.77,profit:1.82},
+    {name:'AP ລູກເກດ 1169',qty:250,rev:10.46,profit:1.73},
+    {name:'AP ກົມໝູຫຍອງ',qty:210,rev:10.08,profit:1.67},
+    {name:'AP ໄສ້ກອກ 1169',qty:126,rev:6.05,profit:1.64},
+  ],
+  '1':[
+    {name:'AP ແຜ່ນໃຫ່ຍ ອັງປັງ 750g',qty:1366,rev:47.61,profit:6.47},
+    {name:'ເຂົ້າໜົມປັງ ມັນມ້ວງ M-new',qty:535,rev:7.44,profit:0.98},
+    {name:'AP ລູກເກດ 1169',qty:70,rev:3.26,profit:0.83},
+    {name:'AP ໃສ້ເຜືອກ',qty:64,rev:3.06,profit:0.81},
+    {name:'AP ໄສ້ສັງຂະຫຍາ 1169',qty:55,rev:2.64,profit:0.71},
+    {name:'AP ປັງໃສ້ກອກຈຳໂບ້',qty:140,rev:4.19,profit:0.69},
+    {name:'AP ແຜ່ນ 375g',qty:548,rev:9.60,profit:0.69},
+    {name:'AP ໄສ້ຖົ່ວແດງ',qty:53,rev:2.54,profit:0.68},
+    {name:'AP ເຄັກກ້ວຍຫອມ 1169',qty:79,rev:3.00,profit:0.60},
+    {name:'AP ຄົວຊອງ ຄອບເຟິ້ນ 45g',qty:134,rev:1.37,profit:0.56},
+  ],
+  '2':[
+    {name:'AP ແຜ່ນໃຫ່ຍ ອັງປັງ 750g',qty:1277,rev:44.64,profit:6.30},
+    {name:'AP ໄສ້ສັງຂະຫຍາ 1169',qty:63,rev:3.02,profit:0.82},
+    {name:'AP ໃສ້ເຜືອກ',qty:54,rev:2.59,profit:0.70},
+    {name:'AP ປັງໃສ້ກອກຈຳໂບ້',qty:125,rev:3.75,profit:0.63},
+    {name:'AP ເຄັກກ້ວຍຫອມ 1169',qty:69,rev:2.62,profit:0.55},
+    {name:'AP ໄສ້ຖົ່ວແດງ',qty:42,rev:2.02,profit:0.55},
+    {name:'AP ໃສ້ໝູຫຍອງ',qty:41,rev:1.97,profit:0.53},
+    {name:'AP ໄສ້ກອກ 1169',qty:41,rev:1.97,profit:0.53},
+    {name:'ເຂົ້າໜົມປັງ ມັນມ້ວງ M-new',qty:733,rev:9.31,profit:0.52},
+    {name:'AP ກົມໝູຫຍອງ',qty:64,rev:3.07,profit:0.51},
+  ],
+  '3':[
+    {name:'AP ແຜ່ນໃຫ່ຍ ອັງປັງ 750g',qty:1334,rev:46.65,profit:6.63},
+    {name:'ເຂົ້າໜົມປັງ ມັນມ້ວງ M-new',qty:663,rev:8.28,profit:0.91},
+    {name:'AP ເຄັກກ້ວຍຫອມ 1169',qty:78,rev:2.96,profit:0.62},
+    {name:'AP ໄສ້ສັງຂະຫຍາ 1169',qty:46,rev:2.21,profit:0.60},
+    {name:'AP ປັງໃສ້ກອກຈຳໂບ້',qty:115,rev:3.45,profit:0.57},
+    {name:'AP ໃສ້ເຜືອກ',qty:44,rev:2.11,profit:0.57},
+    {name:'AP ກົມໝູຫຍອງ',qty:62,rev:2.98,profit:0.50},
+    {name:'AP ໄສ້ຖົ່ວແດງ',qty:37,rev:1.78,profit:0.48},
+    {name:'AP ຄົວຊອງ ຄອບເຟິ້ນ 45g',qty:239,rev:1.91,profit:0.48},
+    {name:'AP ຊ໊ອກໂກແລັດ',qty:78,rev:2.34,profit:0.47},
+  ],
+  '4':[
+    {name:'ເຂົ້າໜົມປັງ ມັນມ້ວງ M-new',qty:244,rev:2.96,profit:2.96},
+    {name:'AP ແຜ່ນໃຫ່ຍ ອັງປັງ 750g',qty:338,rev:11.81,profit:1.69},
+    {name:'AP ເຄັກກ້ວຍຫອມ 1169',qty:27,rev:1.03,profit:0.22},
+    {name:'AP ກົມໝູຫຍອງ',qty:22,rev:1.06,profit:0.18},
+    {name:'AP ໄສ້ສັງຂະຫຍາ 1169',qty:13,rev:0.62,profit:0.17},
+    {name:'AP ກົມໝູຫຍອງ ເບເກີລີ',qty:20,rev:0.96,profit:0.16},
+    {name:'AP ໄສ້ກອກ 1169',qty:12,rev:0.58,profit:0.16},
+    {name:'AP ເຄັກໄຂ່ ລູກເກດ ເບເກີລີ',qty:17,rev:0.65,profit:0.14},
+    {name:'AP ລູກເກດ 1169',qty:27,rev:1.08,profit:0.13},
+    {name:'AP ໃສ້ເຜືອກ',qty:10,rev:0.48,profit:0.13},
+  ],
+};
+
+const MO_COLORS = {
+  '1':{ bg:'rgba(59,130,246,0.75)', border:'#3b82f6', label:'ມັງກອນ' },
+  '2':{ bg:'rgba(124,58,237,0.75)', border:'#7c3aed', label:'ກຸມພາ' },
+  '3':{ bg:'rgba(5,150,105,0.75)', border:'#059669', label:'ມີນາ' },
+  '4':{ bg:'rgba(217,119,6,0.75)', border:'#d97706', label:'ສີດາ' },
+};
+
+// ============ CHART INSTANCES ============
+let dailyInst=null, donutInst=null, trendInst=null;
+
+// ============ MONTH BARS (static) ============
+function renderMonthBars(activeMo) {
+  const months = ['1','2','3','4'];
+  const maxRev = Math.max(...months.map(m=>MONTHS_META[m].rev));
+  const container = document.getElementById('monthBars');
+  container.innerHTML = '';
+  months.forEach(mo => {
+    const d = MONTHS_META[mo];
+    const c = MO_COLORS[mo];
+    const pct = (d.rev/maxRev*100).toFixed(1);
+    const isActive = activeMo==='all'||activeMo===mo;
+    const opacity = isActive ? '1' : '0.35';
+    container.innerHTML += `
+      <div class="month-bar-item" style="opacity:${opacity};transition:opacity .3s;">
+        <div class="month-bar-label">
+          <span class="month-bar-name">${c.label}</span>
+          <span class="month-bar-val">₭${d.rev.toFixed(1)}M &nbsp; <span style="color:#4ade80">₭${d.profit.toFixed(2)}M</span></span>
+        </div>
+        <div class="month-bar-track"><div class="month-bar-fill" style="width:${pct}%;background:${c.border};"></div></div>
+      </div>`;
+  });
+}
+
+// ============ TREND CHART (static) ============
+function buildTrendChart() {
+  trendInst = new Chart(document.getElementById('trendChart'), {
+    type:'line',
+    data:{
+      labels:['ມ.ກ.','ກ.ພ.','ມ.ນ.','ສ.ດ.'],
+      datasets:[
+        { label:'ກຳໄລ', data:[16.48,13.92,9.86,5.38],
+          borderColor:'#4ade80', backgroundColor:'rgba(74,222,128,0.1)',
+          borderWidth:2, pointRadius:4, pointBackgroundColor:'#4ade80', fill:true, tension:0.4 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7a99',font:{size:10}},grid:{color:'#1a2030'}},
+        y:{ticks:{color:'#6b7a99',font:{size:10},callback:v=>'₭'+v+'M'},grid:{color:'#1a2030'}}
+      }
+    }
+  });
+}
+
+// ============ RENDER FUNCTIONS ============
+function renderKPI(mo) {
+  const d = MONTHS_META[mo];
+  const margin = (d.profit/d.rev*100).toFixed(1);
+  document.getElementById('kpi-rev').textContent = `₭${d.rev.toFixed(1)}M`;
+  document.getElementById('kpi-days').textContent = d.days;
+  document.getElementById('kpi-profit').textContent = `₭${d.profit.toFixed(2)}M`;
+  document.getElementById('kpi-margin').textContent = `Margin ${margin}%`;
+  document.getElementById('kpi-qty').textContent = d.qty.toLocaleString();
+  document.getElementById('kpi-txn').textContent = `${d.txn.toLocaleString()} ໃບບິນ`;
+  document.getElementById('kpi-cost').textContent = `₭${d.cost.toFixed(1)}M`;
+  document.getElementById('headerBadge').textContent = d.label;
+}
+
+function getDailyData(mo) {
+  if (mo==='all') return [...DAILY['1'],...DAILY['2'],...DAILY['3'],...DAILY['4']];
+  return DAILY[mo];
+}
+
+function renderDailyChart(mo) {
+  const data = getDailyData(mo);
+  const meta = MONTHS_META[mo];
+  if (dailyInst) dailyInst.destroy();
+  dailyInst = new Chart(document.getElementById('dailyChart'), {
+    type:'bar',
+    data:{
+      labels: data.map(x => mo==='all' ? `${x.d}/${x.mo}` : x.d),
+      datasets:[
+        { label:'ຍອດຂາຍ', data:data.map(x=>x.r),
+          backgroundColor: data.map(meta.barColors),
+          borderColor: data.map(meta.barBorders),
+          borderWidth:1, borderRadius:3, order:2 },
+        { label:'ກຳໄລ', data:data.map(x=>x.p),
+          type:'line', borderColor:'#4ade80', backgroundColor:'rgba(74,222,128,0.07)',
+          borderWidth:2, pointRadius:0, fill:true, tension:0.4, order:1 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:{duration:350},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7a99',font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:mo==='all'?25:15},grid:{color:'#1a2030'}},
+        y:{ticks:{color:'#6b7a99',font:{size:10},callback:v=>'₭'+v+'M'},grid:{color:'#1a2030'}}
+      }
+    }
+  });
+  const subs = {all:'ທັງໝົດ 100 ວັນ · ສີ = ແຕ່ລະເດືອນ','1':'ມັງກອນ 31 ວັນ','2':'ກຸມພາ 28 ວັນ','3':'ມີນາ 31 ວັນ','4':'ສີດາ 1–10'};
+  document.getElementById('chartSubLabel').textContent = 'ໜ່ວຍ: ລ້ານກີບ · ' + subs[mo];
+}
+
+function renderDonut(mo) {
+  const d = MONTHS_META[mo];
+  if (donutInst) donutInst.destroy();
+  donutInst = new Chart(document.getElementById('donutChart'), {
+    type:'doughnut',
+    data:{
+      labels:['ຕົ້ນທຶນ','ກຳໄລ'],
+      datasets:[{data:[d.cost,d.profit],
+        backgroundColor:['#1e3a5f','#14532d'],
+        borderColor:['#3b82f6','#4ade80'], borderWidth:2, hoverOffset:8}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:{duration:350},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>` ₭${ctx.parsed.toFixed(2)}M (${(ctx.parsed/d.rev*100).toFixed(1)}%)`}}}
+      ,cutout:'68%'
+    }
+  });
+  document.getElementById('donutSubLabel').textContent = d.label;
+}
+
+function renderTopTable(mo) {
+  const prods = TOP10[mo];
+  const maxP = prods[0].profit;
+  const subs = {all:'ທັງໝົດ','1':'ມັງກອນ','2':'ກຸມພາ','3':'ມີນາ','4':'ສີດາ'};
+  document.getElementById('topSubLabel').textContent = 'ຈັດລຽງຕາມກຳໄລ · ' + subs[mo];
+  const tbody = document.getElementById('topTable');
+  tbody.innerHTML='';
+  prods.forEach((p,i)=>{
+    const bw = (p.profit/maxP*100).toFixed(1);
+    tbody.innerHTML+=`<tr>
+      <td class="rank-num">${i+1}</td>
+      <td><div class="prod-name" title="${p.name}">${p.name}</div><div class="bar-wrap"><div class="bar-fill-tbl" style="width:${bw}%"></div></div></td>
+      <td class="num-right" style="font-size:12px;">₭${p.rev.toFixed(2)}M</td>
+      <td class="num-right profit-pos" style="font-size:12px;">₭${p.profit.toFixed(2)}M</td>
+    </tr>`;
+  });
+}
+
+// ============ SWITCH ============
+function switchMonth(mo, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKPI(mo);
+  renderDailyChart(mo);
+  renderDonut(mo);
+  renderTopTable(mo);
+  renderMonthBars(mo);
+}
+
+// ============ INIT ============
+renderMonthBars('all');
+buildTrendChart();
+switchMonth('all', document.querySelector('.tab-btn'));
+</script>
+</body>
+</html>
